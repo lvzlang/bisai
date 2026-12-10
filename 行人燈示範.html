@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>螢火手環 · 行人燈示範（平板用）</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: "Noto Sans HK", "Microsoft JhengHei", system-ui, sans-serif; overflow: hidden; }
+  .stage { height: 100%; display: flex; align-items: center; justify-content: center; }
+  .pole { background: #1a1a1a; border: 6px solid #333; border-radius: 18px; padding: 3vh; display: flex; flex-direction: column; gap: 3vh; }
+  .lamp { width: 34vh; height: 34vh; background: #050505; border-radius: 10px; display: flex; align-items: center; justify-content: center; }
+  .lamp svg { width: 82%; height: 82%; }
+  .lamp .fig { fill: #262626; stroke: #262626; }
+  #red.on .fig { fill: #ff2a2a; stroke: #ff2a2a; }
+  #green.on .fig { fill: #2bff8a; stroke: #2bff8a; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 8px; padding: 10px; background: #000c; transition: opacity .4s; }
+  .bar.hide { opacity: 0; pointer-events: none; }
+  button { flex: 1; padding: 14px 6px; font-size: 17px; font-weight: 700; border: 0; border-radius: 10px; background: #333; color: #fff; }
+  button.sel { background: #ffd84d; color: #000; }
+  #msg { position: fixed; top: 10px; left: 0; right: 0; text-align: center; font-size: 15px; color: #888; }
+</style>
+</head>
+<body>
+<div id="msg">平板放在 AI 鏡頭前；按下面的掣轉燈號</div>
+<div class="stage">
+  <div class="pole">
+    <div class="lamp" id="red">
+      <svg viewBox="0 0 100 100"><g class="fig">
+        <circle cx="50" cy="15" r="9"/>
+        <rect x="38" y="27" width="24" height="36" rx="5"/>
+        <rect x="30" y="28" width="7" height="30" rx="3"/>
+        <rect x="63" y="28" width="7" height="30" rx="3"/>
+        <rect x="39" y="62" width="9" height="32" rx="3"/>
+        <rect x="52" y="62" width="9" height="32" rx="3"/>
+      </g></svg>
+    </div>
+    <div class="lamp" id="green">
+      <svg viewBox="0 0 100 100"><g class="fig" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="54" cy="14" r="9" stroke="none"/>
+        <path d="M52 30 L46 60" fill="none"/>
+        <path d="M51 34 L36 46 L30 58" fill="none"/>
+        <path d="M51 34 L64 44 L74 46" fill="none"/>
+        <path d="M46 60 L36 76 L24 90" fill="none"/>
+        <path d="M46 60 L60 74 L66 92" fill="none"/>
+      </g></svg>
+    </div>
+  </div>
+</div>
+<div class="bar" id="bar">
+  <button data-m="RED">紅公仔</button>
+  <button data-m="GREEN">綠公仔</button>
+  <button data-m="FLASH">綠公仔閃動</button>
+  <button data-m="AUTO">自動輪流</button>
+  <button data-m="OFF">熄燈</button>
+  <button id="full">全螢幕</button>
+</div>
+<script>
+const red = document.getElementById("red"), green = document.getElementById("green");
+const AUTO = [["RED", 8000], ["GREEN", 6000], ["FLASH", 5000]];
+let flashT = null, autoT = null, hideT = null;
+
+function light(m) {
+  clearInterval(flashT);
+  red.classList.toggle("on", m === "RED");
+  green.classList.toggle("on", m === "GREEN" || m === "FLASH");
+  if (m === "FLASH") flashT = setInterval(() => green.classList.toggle("on"), 500);
+}
+function auto(i = 0) {
+  const [m, ms] = AUTO[i % AUTO.length];
+  light(m);
+  autoT = setTimeout(() => auto(i + 1), ms);
+}
+function pick(m) {
+  clearTimeout(autoT);
+  document.querySelectorAll("[data-m]").forEach(b => b.classList.toggle("sel", b.dataset.m === m));
+  m === "AUTO" ? auto() : light(m);
+  peek();
+}
+function peek() {
+  const bar = document.getElementById("bar");
+  bar.classList.remove("hide");
+  clearTimeout(hideT);
+  if (document.fullscreenElement) hideT = setTimeout(() => bar.classList.add("hide"), 3000);
+}
+document.querySelectorAll("[data-m]").forEach(b => b.onclick = e => { e.stopPropagation(); pick(b.dataset.m); });
+document.getElementById("full").onclick = e => { e.stopPropagation(); document.documentElement.requestFullscreen().then(peek); };
+document.body.onclick = peek;
+window.ffLight = light;
+pick("RED");
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"f7a3268ea56841db8cf028773ac41ab7","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
